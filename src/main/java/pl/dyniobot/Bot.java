@@ -27,6 +27,16 @@ public class Bot {
     private static int floor, stuck;
     private static Vec3d last;
 
+    private static boolean autoJump;
+
+    // puszcza atak, gdy celownik zjedzie z dyni, zanim gra zdazy uderzyc w lodyge
+    public static void guard(MinecraftClient mc) {
+        if (!running || mc.world == null) return;
+        if (!(mc.crosshairTarget instanceof BlockHitResult hit
+                && mc.world.getBlockState(hit.getBlockPos()).isOf(Blocks.PUMPKIN)))
+            mc.options.attackKey.setPressed(false);
+    }
+
     public static void start(MinecraftClient mc) {
         if (mc.player == null) return;
         ClientPlayerEntity p = mc.player;
@@ -40,6 +50,8 @@ public class Bot {
         stuck = 0;
         last = p.getEntityPos();
         planFloor();
+        autoJump = mc.options.getAutoJump().getValue();
+        mc.options.getAutoJump().setValue(false);
         running = true;
     }
 
@@ -48,6 +60,7 @@ public class Bot {
         running = false;
         MinecraftClient mc = MinecraftClient.getInstance();
         release(mc);
+        mc.options.getAutoJump().setValue(autoJump);
         if (mc.player != null) mc.player.sendMessage(Text.literal("Dyniobot: " + why), false);
     }
 
@@ -83,7 +96,7 @@ public class Bot {
         if (phase == Phase.CLIMB) {
             double targetY = origin.getY() + floor * spacing;
             mc.options.jumpKey.setPressed(true);
-            if (p.getY() >= targetY + 0.2) phase = Phase.EXIT;
+            if (p.getY() >= targetY + 0.4) phase = Phase.EXIT;
             return;
         }
         if (phase == Phase.EXIT) {
@@ -93,7 +106,7 @@ public class Bot {
             if (along < -0.3) {
                 p.setYaw(forward.getPositiveHorizontalDegrees());
                 mc.options.forwardKey.setPressed(true);
-                mc.options.jumpKey.setPressed(true);
+                mc.options.jumpKey.setPressed(along < -0.6);
             } else planFloor();
             return;
         }

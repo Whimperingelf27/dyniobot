@@ -16,6 +16,7 @@ public class DyniobotClient implements ClientModInitializer {
     public void onInitializeClient() {
         KeyBinding menu = key("Otwórz menu Dyniobota", GLFW.GLFW_KEY_O);
         KeyBinding stop = key("Zatrzymaj Dyniobota", GLFW.GLFW_KEY_K);
+        ClientTickEvents.START_CLIENT_TICK.register(Bot::guard);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (menu.wasPressed()) mc.setScreen(new MenuScreen());
             while (stop.wasPressed()) Bot.stop("Zatrzymano");
