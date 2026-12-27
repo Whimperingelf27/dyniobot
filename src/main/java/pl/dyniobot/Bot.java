@@ -1,0 +1,151 @@
+package pl.dyniobot;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+
+public class Bot {
+    public static int length = 9, width = 9, floors = 1, spacing = 4;
+    public static boolean running;
+    public static int done, total;
+
+    private enum Phase { FARM, CLIMB, EXIT }
+    private record Cell(int w, int l) {}
+
+    private static final Deque<Cell> path = new ArrayDeque<>();
+    private static Phase phase;
+    private static BlockPos origin;
+    private static Direction forward, right;
+    private static int floor, stuck;
+    private static Vec3d last;
+
+    public static void start(MinecraftClient mc) {
+        if (mc.player == null) return;
+        ClientPlayerEntity p = mc.player;
+        origin = BlockPos.ofFloored(p.getX(), p.getY() + 0.5, p.getZ());
+        forward = p.getHorizontalFacing();
+        right = forward.rotateYClockwise();
+        floor = 0;
+        done = 0;
+        returning = false;
+        total = length * width * floors;
+        stuck = 0;
+        last = p.getEntityPos();
+        planFloor();
+        running = true;
+    }
+
+    public static void stop(String why) {
+        if (!running) return;
+        running = false;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        release(mc);
+        if (mc.player != null) mc.player.sendMessage(Text.literal("Dyniobot: " + why), false);
+    }
+
+    private static void release(MinecraftClient mc) {
+        mc.options.forwardKey.setPressed(false);
+        mc.options.jumpKey.setPressed(false);
+        mc.options.attackKey.setPressed(false);
+    }
+
+    // trasa wężykiem przez całe piętro
+    private static void planFloor() {
+        phase = Phase.FARM;
+        path.clear();
+        for (int w = 0; w < width; w++)
+            for (int i = 0; i < length; i++)
+                path.add(new Cell(w, w % 2 == 0 ? i : length - 1 - i));
+    }
+
+    private static BlockPos pos(int w, int l) {
+        return origin.offset(forward, l).offset(right, w).up(floor * spacing);
+    }
+
+    public static void tick(MinecraftClient mc) {
+        if (!running) return;
+        if (mc.player == null || mc.world == null) { running = false; release(mc); return; }
+        if (mc.currentScreen != null) { release(mc); return; } // pauza przy otwartym oknie
+        ClientPlayerEntity p = mc.player;
+        release(mc);
+
+        if (p.getEntityPos().squaredDistanceTo(last) > 0.04) { last = p.getEntityPos(); stuck = 0; }
+        else if (++stuck > 100) { stop("utknąłem, sprawdź farmę"); return; }
+
+        if (phase == Phase.CLIMB) {
+            double targetY = origin.getY() + floor * spacing;
+            mc.options.jumpKey.setPressed(true);
+            if (p.getY() >= targetY + 0.2) phase = Phase.EXIT;
+            return;
+        }
+        if (phase == Phase.EXIT) {
+            Vec3d start = Vec3d.ofCenter(pos(0, 0));
+            double along = (p.getX() - start.x) * forward.getOffsetX()
+                    + (p.getZ() - start.z) * forward.getOffsetZ();
+            if (along < -0.3) {
+                p.setYaw(forward.getPositiveHorizontalDegrees());
+                mc.options.forwardKey.setPressed(true);
+                mc.options.jumpKey.setPressed(true);
+            } else planFloor();
+            return;
+        }
+
+        Cell c = path.peek();
+        if (c == null) { nextFloor(); return; }
+        BlockPos target = pos(c.w(), c.l());
+
+        if (mc.world.getBlockState(target).isOf(Blocks.PUMPKIN)) {
+            stuck = 0;
+            look(p, Vec3d.ofCenter(target));
+            if (mc.crosshairTarget instanceof BlockHitResult hit && hit.getBlockPos().equals(target))
+                mc.options.attackKey.setPressed(true);
+            return;
+        }
+
+        Vec3d center = Vec3d.ofCenter(target);
+        double dx = center.x - p.getX(), dz = center.z - p.getZ();
+        if (dx * dx + dz * dz < 0.04) {
+            path.poll();
+            if (!returning && done < total) done++;
+            return;
+        }
+        look(p, new Vec3d(center.x, p.getEyeY() - 0.5, center.z));
+        mc.options.forwardKey.setPressed(true);
+    }
+
+    // powrót na start i wejście w drabinę/wodę za plecami
+    private static boolean returning;
+
+    private static void nextFloor() {
+        if (floor + 1 >= floors) { stop("farma zebrana"); return; }
+        if (!returning) {
+            returning = true;
+            int w = width - 1;
+            int l = w % 2 == 0 ? length - 1 : 0;
+            while (l > 0) path.add(new Cell(w, --l));
+            while (w > 0) path.add(new Cell(--w, 0));
+            path.add(new Cell(0, -1));
+        } else {
+            returning = false;
+            floor++;
+            done = floor * length * width;
+            phase = Phase.CLIMB;
+        }
+    }
+
+    private static void look(ClientPlayerEntity p, Vec3d to) {
+        Vec3d d = to.subtract(p.getEyePos());
+        p.setYaw((float) MathHelper.atan2(-d.x, d.z) * MathHelper.DEGREES_PER_RADIAN);
+        p.setPitch((float) -MathHelper.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z))
+                * MathHelper.DEGREES_PER_RADIAN);
+    }
+
+}

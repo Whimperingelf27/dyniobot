@@ -1,0 +1,17 @@
+BUDOWANIE
+1. Zainstaluj JDK 21.
+2. Pobierz szablon moda dla 1.21.11 ze strony https://fabricmc.net/develop/template/
+3. Zastąp w nim folder src oraz pliki build.gradle, settings.gradle, gradle.properties tymi z paczki.
+4. W folderze projektu uruchom: gradlew build   (Linux/macOS: ./gradlew build)
+5. Plik z build/libs (bez "-sources") wrzuć do folderu mods razem z Fabric API.
+
+UŻYCIE
+- Stań w lewym rogu farmy (pierwsze pole), patrząc wzdłuż długości. Szerokość idzie w prawo.
+- Weź siekierę, naciśnij O, wpisz wymiary, kliknij Start. K zatrzymuje.
+- Odstęp pięter = różnica wysokości Y między poziomem, na którym stoisz, na kolejnych piętrach.
+
+WYMAGANIA DOTYCZĄCE FARMY
+- Płaski teren bez płotów, pochodni na słupkach i odkrytej wody w obszarze farmy.
+- Drabina lub słup wody w górę dokładnie ZA polem startowym, tak samo na każdym piętrze.
+- Drabina wisi na ścianie za nią. Wodę przytrzymaj tabliczkami, żeby nie wylewała się na farmę.
+- Bot kończy na najwyższym piętrze i sam nie schodzi.
