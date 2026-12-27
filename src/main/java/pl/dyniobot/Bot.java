@@ -145,7 +145,7 @@ public class Bot {
             if (!returning && done < total) done++;
             return;
         }
-        look(p, new Vec3d(center.x, p.getEyeY() - 0.5, center.z));
+        if (!look(p, new Vec3d(center.x, p.getEyeY() - 0.5, center.z))) return; // najpierw obrót
         mc.options.forwardKey.setPressed(true);
         // sprint tylko na farmie, nie przy wchodzeniu na drabinę
         if (!returning && p.getHungerManager().getFoodLevel() > 6) p.setSprinting(true);
@@ -170,11 +170,16 @@ public class Bot {
         }
     }
 
-    private static void look(ClientPlayerEntity p, Vec3d to) {
+    // płynny obrót: szybki na początku, łagodny przy celu; zwraca true, gdy można iść
+    private static boolean look(ClientPlayerEntity p, Vec3d to) {
         Vec3d d = to.subtract(p.getEyePos());
-        p.setYaw((float) MathHelper.atan2(-d.x, d.z) * MathHelper.DEGREES_PER_RADIAN);
-        p.setPitch((float) -MathHelper.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z))
-                * MathHelper.DEGREES_PER_RADIAN);
+        float yaw = (float) MathHelper.atan2(-d.x, d.z) * MathHelper.DEGREES_PER_RADIAN;
+        float pitch = (float) -MathHelper.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z))
+                * MathHelper.DEGREES_PER_RADIAN;
+        float dYaw = MathHelper.wrapDegrees(yaw - p.getYaw());
+        p.setYaw(p.getYaw() + MathHelper.clamp(dYaw * 0.4f, -25f, 25f));
+        p.setPitch(p.getPitch() + MathHelper.clamp((pitch - p.getPitch()) * 0.35f, -15f, 15f));
+        return Math.abs(dYaw) < 25f;
     }
 
 }

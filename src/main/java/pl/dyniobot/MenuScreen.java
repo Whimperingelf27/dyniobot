@@ -27,9 +27,9 @@ public class MenuScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.literal("§b▶ START"), b -> {
             close();
             Bot.start(client);
-        }).dimensions(x + 14, y + 164, 102, 20).build());
+        }).dimensions(x + 14, y + 140, 102, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("§9■ STOP"), b -> Bot.stop("Zatrzymano"))
-                .dimensions(x + 124, y + 164, 102, 20).build());
+                .dimensions(x + 124, y + 140, 102, 20).build());
     }
 
     // Shift = skok o 10
@@ -56,9 +56,9 @@ public class MenuScreen extends Screen {
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.renderBackground(ctx, mouseX, mouseY, delta);
-        ctx.fill(x - 3, y - 3, x + 243, y + 219, 0xFF000000);
-        ctx.fill(x - 1, y - 1, x + 241, y + 217, 0xFF1E90FF);
-        ctx.fillGradient(x + 1, y + 1, x + 239, y + 215, 0xFF0B1426, 0xFF020408);
+        ctx.fill(x - 3, y - 3, x + 243, y + 195, 0xFF000000);
+        ctx.fill(x - 1, y - 1, x + 241, y + 193, 0xFF1E90FF);
+        ctx.fillGradient(x + 1, y + 1, x + 239, y + 191, 0xFF0B1426, 0xFF020408);
         ctx.fillGradient(x + 1, y + 1, x + 239, y + 30, 0xFF1565C0, 0xFF07183A);
         ctx.fill(x + 1, y + 30, x + 239, y + 31, 0xFF4FD8FF);
         ctx.drawCenteredTextWithShadow(textRenderer, "§b§lDYNIOBOT", x + 120, y + 11, 0xFFFFFFFF);
@@ -71,13 +71,9 @@ public class MenuScreen extends Screen {
             ctx.drawTextWithShadow(textRenderer, LABELS[i], x + 18, row + 6, 0xFFBBDEFF);
             ctx.drawCenteredTextWithShadow(textRenderer, "" + get(i), x + 179, row + 6, 0xFFFFFFFF);
         }
-        int percent = Bot.total == 0 ? 0 : 100 * Bot.done / Bot.total;
-        ctx.fill(x + 13, y + 141, x + 227, y + 155, 0xFF000000);
-        ctx.fillGradient(x + 14, y + 142, x + 14 + 212 * percent / 100, y + 154, 0xFF4FD8FF, 0xFF1259C3);
-        ctx.drawCenteredTextWithShadow(textRenderer, percent + "%", x + 120, y + 144, 0xFFFFFFFF);
         ctx.drawCenteredTextWithShadow(textRenderer, Bot.running ? "§b● Pracuje" : "§7● Stoi",
-                x + 120, y + 192, 0xFFFFFFFF);
-        ctx.drawCenteredTextWithShadow(textRenderer, "Shift = ±10   |   K = stop", x + 120, y + 204, 0xFF5C7FA8);
+                x + 120, y + 168, 0xFFFFFFFF);
+        ctx.drawCenteredTextWithShadow(textRenderer, "Shift = ±10   |   K = stop", x + 120, y + 180, 0xFF5C7FA8);
     }
 
     @Override
