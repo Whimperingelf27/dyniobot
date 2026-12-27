@@ -70,13 +70,28 @@ public class Bot {
         mc.options.attackKey.setPressed(false);
     }
 
-    // trasa wężykiem przez całe piętro
+    private static int endW, endL; // gdzie kończy się trasa na piętrze
+
+    // tylko rzędy, w których właśnie leżą dynie
     private static void planFloor() {
         phase = Phase.FARM;
         path.clear();
-        for (int w = 0; w < width; w++)
+        var world = MinecraftClient.getInstance().world;
+        int w = 0, l = 0;
+        for (int col = 0; col < width; col++) {
+            boolean pumpkins = false;
             for (int i = 0; i < length; i++)
-                path.add(new Cell(w, w % 2 == 0 ? i : length - 1 - i));
+                if (world.getBlockState(pos(col, i)).isOf(Blocks.PUMPKIN)) { pumpkins = true; break; }
+            if (!pumpkins) continue;
+            while (w < col) path.add(new Cell(++w, l)); // przejście w bok na końcu rzędu
+            int goal = l == 0 ? length - 1 : 0;
+            if (l == 0) path.add(new Cell(w, 0));
+            while (l != goal) { l += goal > l ? 1 : -1; path.add(new Cell(w, l)); }
+        }
+        endW = w;
+        endL = l;
+        done = 0;
+        total = path.size();
     }
 
     private static BlockPos pos(int w, int l) {
@@ -125,13 +140,15 @@ public class Bot {
 
         Vec3d center = Vec3d.ofCenter(target);
         double dx = center.x - p.getX(), dz = center.z - p.getZ();
-        if (dx * dx + dz * dz < 0.04) {
+        if (dx * dx + dz * dz < 0.09) {
             path.poll();
             if (!returning && done < total) done++;
             return;
         }
         look(p, new Vec3d(center.x, p.getEyeY() - 0.5, center.z));
         mc.options.forwardKey.setPressed(true);
+        // sprint tylko na farmie, nie przy wchodzeniu na drabinę
+        if (!returning && p.getHungerManager().getFoodLevel() > 6) p.setSprinting(true);
     }
 
     // powrót na start i wejście w drabinę/wodę za plecami
@@ -141,15 +158,14 @@ public class Bot {
         if (floor + 1 >= floors) { stop("farma zebrana"); return; }
         if (!returning) {
             returning = true;
-            int w = width - 1;
-            int l = w % 2 == 0 ? length - 1 : 0;
+            int w = endW;
+            int l = endL;
             while (l > 0) path.add(new Cell(w, --l));
             while (w > 0) path.add(new Cell(--w, 0));
             path.add(new Cell(0, -1));
         } else {
             returning = false;
             floor++;
-            done = floor * length * width;
             phase = Phase.CLIMB;
         }
     }
